@@ -195,8 +195,28 @@
 
     async function loadPhotos() {
       try {
-        const res = await fetch('/api/photos?status=approved');
-        const newPhotos = await res.json();
+        // Fetch directly from Cloudinary's list endpoint (no serverless function needed)
+        const cloudName = 'dtef50h1k';
+        const tag = 'pdx5-photo-wall-data';
+        const res = await fetch(`https://res.cloudinary.com/${cloudName}/image/list/${tag}.json`);
+        if (!res.ok) throw new Error('Failed to load');
+        const data = await res.json();
+
+        const newPhotos = (data.resources || [])
+          .filter(r => {
+            const ctx = r.context?.custom || {};
+            return ctx.status === 'approved';
+          })
+          .map(r => {
+            const ctx = r.context?.custom || {};
+            return {
+              id: r.public_id,
+              imageUrl: `https://res.cloudinary.com/${cloudName}/image/upload/${r.public_id}.${r.format}`,
+              caption: ctx.caption || '',
+              submittedBy: ctx.submittedBy || 'Anonymous',
+              submittedAt: ctx.submittedAt || ''
+            };
+          });
 
         if (JSON.stringify(newPhotos.map(p => p.id)) !== JSON.stringify(photos.map(p => p.id))) {
           photos = newPhotos;
@@ -206,6 +226,18 @@
         document.getElementById('emptyState').style.display = photos.length === 0 ? '' : 'none';
       } catch (err) {
         console.error('Failed to load photos:', err);
+        // Fallback to API if Cloudinary list isn't enabled
+        try {
+          const res = await fetch('/api/photos?status=approved');
+          const newPhotos = await res.json();
+          if (JSON.stringify(newPhotos.map(p => p.id)) !== JSON.stringify(photos.map(p => p.id))) {
+            photos = newPhotos;
+            renderFeed();
+          }
+          document.getElementById('emptyState').style.display = photos.length === 0 ? '' : 'none';
+        } catch (e) {
+          console.error('Fallback also failed:', e);
+        }
       }
     }
 
@@ -287,7 +319,7 @@
     loadPhotos();
     loadQR();
     startScrolling();
-    setInterval(loadPhotos, 15000);
+    setInterval(loadPhotos, 60000); // Check every 60 seconds (uses no function credits)
   </script>
 </body>
 </html>
