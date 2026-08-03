@@ -197,8 +197,19 @@ exports.handler = async (event) => {
         }
       }
 
+      // Auto-delete all rejected photos
+      const rejected = photos.filter(p => p.status === 'rejected');
+      for (const rej of rejected) {
+        try {
+          await cloudinary.uploader.destroy(rej.cloudinaryId);
+        } catch (e) {
+          console.error('Failed to delete rejected photo:', rej.cloudinaryId, e);
+        }
+      }
+
       const remaining = photos.filter(p =>
-        !(p.status === 'archived' && new Date(p.submittedAt) < tenDaysAgo)
+        !(p.status === 'archived' && new Date(p.submittedAt) < tenDaysAgo) &&
+        p.status !== 'rejected'
       );
 
       const status = event.queryStringParameters?.status;
