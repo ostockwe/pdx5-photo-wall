@@ -183,8 +183,26 @@ exports.handler = async (event) => {
     // GET /photos
     if (path === '/photos' && method === 'GET') {
       const photos = await getPhotos();
+
+      // Auto-delete archived photos older than 10 days
+      const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+      const expiredArchived = photos.filter(p =>
+        p.status === 'archived' && new Date(p.submittedAt) < tenDaysAgo
+      );
+      for (const old of expiredArchived) {
+        try {
+          await cloudinary.uploader.destroy(old.cloudinaryId);
+        } catch (e) {
+          console.error('Failed to delete expired archived photo:', old.cloudinaryId, e);
+        }
+      }
+
+      const remaining = photos.filter(p =>
+        !(p.status === 'archived' && new Date(p.submittedAt) < tenDaysAgo)
+      );
+
       const status = event.queryStringParameters?.status;
-      const filtered = status ? photos.filter(p => p.status === status) : photos;
+      const filtered = status ? remaining.filter(p => p.status === status) : remaining;
       return { statusCode: 200, headers, body: JSON.stringify(filtered) };
     }
 
