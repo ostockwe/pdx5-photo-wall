@@ -184,10 +184,10 @@ exports.handler = async (event) => {
     if (path === '/photos' && method === 'GET') {
       const photos = await getPhotos();
 
-      // Auto-delete archived photos older than 10 days
-      const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+      // Auto-delete archived photos older than 30 days
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
       const expiredArchived = photos.filter(p =>
-        p.status === 'archived' && new Date(p.submittedAt) < tenDaysAgo
+        p.status === 'archived' && new Date(p.submittedAt) < thirtyDaysAgo
       );
       for (const old of expiredArchived) {
         try {
@@ -208,7 +208,7 @@ exports.handler = async (event) => {
       }
 
       const remaining = photos.filter(p =>
-        !(p.status === 'archived' && new Date(p.submittedAt) < tenDaysAgo) &&
+        !(p.status === 'archived' && new Date(p.submittedAt) < thirtyDaysAgo) &&
         p.status !== 'rejected'
       );
 
