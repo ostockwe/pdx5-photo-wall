@@ -29,7 +29,8 @@ async function getPhotos() {
         caption: ctx.caption || '',
         submittedBy: ctx.submittedBy || 'Anonymous',
         status: ctx.status || 'pending',
-        submittedAt: ctx.submittedAt || ''
+        submittedAt: ctx.submittedAt || '',
+        deletedAt: ctx.deletedAt || ''
       };
     });
   } catch (err) {
@@ -197,9 +198,12 @@ exports.handler = async (event) => {
         }
       }
 
-      // Auto-delete all rejected photos
-      const rejected = photos.filter(p => p.status === 'rejected');
-      for (const rej of rejected) {
+      // Auto-delete rejected photos older than 24 hours
+      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const expiredRejected = photos.filter(p =>
+        p.status === 'rejected' && new Date(p.submittedAt) < oneDayAgo
+      );
+      for (const rej of expiredRejected) {
         try {
           await cloudinary.uploader.destroy(rej.cloudinaryId);
         } catch (e) {
@@ -207,9 +211,22 @@ exports.handler = async (event) => {
         }
       }
 
+      // Permanently delete soft-deleted photos older than 24 hours
+      const expiredDeleted = photos.filter(p =>
+        p.status === 'deleted' && p.deletedAt && new Date(p.deletedAt) < oneDayAgo
+      );
+      for (const del of expiredDeleted) {
+        try {
+          await cloudinary.uploader.destroy(del.cloudinaryId);
+        } catch (e) {
+          console.error('Failed to permanently delete photo:', del.cloudinaryId, e);
+        }
+      }
+
       const remaining = photos.filter(p =>
         !(p.status === 'archived' && new Date(p.submittedAt) < thirtyDaysAgo) &&
-        p.status !== 'rejected'
+        !(p.status === 'rejected' && new Date(p.submittedAt) < oneDayAgo) &&
+        !(p.status === 'deleted' && p.deletedAt && new Date(p.deletedAt) < oneDayAgo)
       );
 
       const status = event.queryStringParameters?.status;
@@ -222,7 +239,7 @@ exports.handler = async (event) => {
     if (patchMatch && method === 'PATCH') {
       const publicId = decodeURIComponent(patchMatch[1]);
       const body = JSON.parse(event.body);
-      if (!['approved', 'rejected', 'archived'].includes(body.status)) {
+      if (!['approved', 'rejected', 'archived', 'deleted'].includes(body.status)) {
         return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid status' }) };
       }
 
@@ -258,11 +275,23 @@ exports.handler = async (event) => {
       return { statusCode: 200, headers, body: JSON.stringify({ id: publicId, status: body.status }) };
     }
 
-    // DELETE /photos/:id
+    // DELETE /photos/:id - soft delete (marks as deleted, removed after 24h)
     const deleteMatch = path.match(/^\/photos\/(.+)$/);
     if (deleteMatch && method === 'DELETE') {
       const publicId = decodeURIComponent(deleteMatch[1]);
-      await cloudinary.uploader.destroy(publicId);
+
+      // Soft delete: change status to 'deleted'
+      try {
+        const resource = await cloudinary.api.resource(publicId, { context: true });
+        const ctx = resource.context?.custom || {};
+        ctx.status = 'deleted';
+        ctx.deletedAt = new Date().toISOString();
+        await updatePhotoContext(publicId, ctx);
+      } catch (e) {
+        // If resource not found, it's already gone
+        console.error('Delete error:', e);
+      }
+
       return { statusCode: 200, headers, body: JSON.stringify({ message: 'Deleted' }) };
     }
 
