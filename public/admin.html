@@ -38,6 +38,7 @@
       <button class="admin-tab" data-filter="archived">Archived <span class="badge" id="badgeArchived">0</span></button>
       <button class="admin-tab" data-filter="deleted">Deleted <span class="badge" id="badgeDeleted">0</span></button>
       <button class="admin-tab" data-filter="all">All <span class="badge" id="badgeAll">0</span></button>
+      <button class="admin-tab" onclick="loadPhotos()" style="margin-left:auto;">🔄 Refresh</button>
     </div>
     <div class="photo-grid" id="photoGrid"></div>
   </div>
@@ -239,7 +240,7 @@
     });
 
     loadPhotos();
-    setInterval(loadPhotos, 30000);
+    // No auto-polling - click refresh or use approve/reject to reload
   </script>
 </body>
 </html>
