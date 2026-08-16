@@ -173,7 +173,7 @@
 
   <div class="qr-corner" id="qrCorner">
     <img id="qrImg" alt="Scan to upload">
-    <p>Scan to vote ❤️</p>
+    <p>Scan to vote 👍</p>
   </div>
 
   <script>
@@ -253,7 +253,7 @@
           <img src="${photo.imageUrl}" alt="${escapeAttr(photo.caption)}" loading="lazy">
           <div class="card-info">
             ${photo.caption ? `<div class="caption">${escapeHtml(photo.caption)}</div>` : ''}
-            <div class="author">Shared by ${escapeHtml(photo.submittedBy)}${photo.likes ? ` · ❤️ ${photo.likes}` : ''}</div>
+            <div class="author">Shared by ${escapeHtml(photo.submittedBy)}${photo.likes ? ` · 👍 ${photo.likes}` : ''}</div>
           </div>
         </div>
       `).join('');

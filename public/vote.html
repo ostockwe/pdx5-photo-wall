@@ -66,10 +66,10 @@
       align-items: center;
       gap: 6px;
     }
-    .like-btn:hover { border-color: #e74c3c; background: #fff5f5; }
+    .like-btn:hover { border-color: #2980b9; background: #f0f7ff; }
     .like-btn.liked {
-      border-color: #e74c3c;
-      background: #e74c3c;
+      border-color: #2980b9;
+      background: #2980b9;
       color: white;
     }
     .like-count {
@@ -95,8 +95,8 @@
 
   <div class="page">
     <div class="vote-header">
-      <h2>❤️ Vote for Your Favorites</h2>
-      <p>Tap the heart on photos you love!</p>
+      <h2>👍 Vote for Your Favorites</h2>
+      <p>Tap the thumbs up on photos you love!</p>
     </div>
 
     <div class="vote-grid" id="voteGrid"></div>
@@ -146,7 +146,7 @@
             <div class="author">Shared by ${escapeHtml(photo.submittedBy)}</div>
             <div class="like-row">
               <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="likePhoto('${safeId}', this)">
-                ${isLiked ? '❤️' : '🤍'} Like
+                👍 ${isLiked ? 'Liked' : 'Like'}
               </button>
               <span class="like-count" id="count-${safeId}">${photo.likes || 0} likes</span>
             </div>
@@ -171,13 +171,13 @@
         if (isLiked) {
           delete likedPhotos[id];
           btn.classList.remove('liked');
-          btn.innerHTML = '🤍 Like';
+          btn.innerHTML = '👍 Like';
           showToast('Like removed', 'success');
         } else {
           likedPhotos[id] = true;
           btn.classList.add('liked');
-          btn.innerHTML = '❤️ Like';
-          showToast('❤️ Liked!', 'success');
+          btn.innerHTML = '👍 Liked';
+          showToast('👍 Liked!', 'success');
         }
         localStorage.setItem('pdx5-liked', JSON.stringify(likedPhotos));
 
