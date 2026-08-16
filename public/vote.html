@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDX5 Photo Wall - Vote</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .vote-header {
+      text-align: center;
+      padding: 20px;
+    }
+    .vote-header h2 { color: #333; margin-bottom: 4px; }
+    .vote-header p { color: #666; }
+
+    .vote-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px 40px;
+    }
+
+    .vote-card {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      transition: transform 0.2s;
+    }
+    .vote-card img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+    .vote-card .card-info {
+      padding: 12px 16px;
+    }
+    .vote-card .card-info .caption {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 2px;
+    }
+    .vote-card .card-info .author {
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 10px;
+    }
+    .vote-card .like-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .like-btn {
+      background: none;
+      border: 2px solid #e0e0e0;
+      border-radius: 20px;
+      padding: 6px 14px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .like-btn:hover { border-color: #e74c3c; background: #fff5f5; }
+    .like-btn.liked {
+      border-color: #e74c3c;
+      background: #e74c3c;
+      color: white;
+    }
+    .like-count {
+      font-size: 0.9rem;
+      color: #999;
+      font-weight: 600;
+    }
+
+    .empty-vote {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+    .empty-vote .icon { font-size: 3rem; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <nav class="main-nav">
+    <span class="logo">📸 PDX5 Photo Wall</span>
+    <span class="spacer"></span>
+    <a href="/" class="nav-link">📤 Upload</a>
+  </nav>
+
+  <div class="page">
+    <div class="vote-header">
+      <h2>❤️ Vote for Your Favorites</h2>
+      <p>Tap the heart on photos you love!</p>
+    </div>
+
+    <div class="vote-grid" id="voteGrid"></div>
+    <div class="empty-vote" id="emptyVote" style="display:none;">
+      <div class="icon">📭</div>
+      <p>No photos to vote on yet</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let photos = [];
+    // Track likes in localStorage to prevent excessive liking from one device
+    const likedPhotos = JSON.parse(localStorage.getItem('pdx5-liked') || '{}');
+
+    async function loadPhotos() {
+      try {
+        const res = await fetch('/api/photos?status=approved');
+        photos = await res.json();
+        photos.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+        render();
+      } catch (err) {
+        console.error('Failed to load:', err);
+      }
+    }
+
+    function render() {
+      const grid = document.getElementById('voteGrid');
+      const empty = document.getElementById('emptyVote');
+
+      if (photos.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = '';
+        return;
+      }
+      empty.style.display = 'none';
+
+      grid.innerHTML = photos.map(photo => {
+        const isLiked = likedPhotos[photo.id];
+        const safeId = photo.id.replace(/'/g, "\\'");
+        return `
+        <div class="vote-card">
+          <img src="${photo.imageUrl}" alt="${escapeAttr(photo.caption)}" loading="lazy">
+          <div class="card-info">
+            ${photo.caption ? `<div class="caption">${escapeHtml(photo.caption)}</div>` : ''}
+            <div class="author">Shared by ${escapeHtml(photo.submittedBy)}</div>
+            <div class="like-row">
+              <button class="like-btn ${isLiked ? 'liked' : ''}" onclick="likePhoto('${safeId}', this)">
+                ${isLiked ? '❤️' : '🤍'} Like
+              </button>
+              <span class="like-count" id="count-${safeId}">${photo.likes || 0} likes</span>
+            </div>
+          </div>
+        </div>
+      `}).join('');
+    }
+
+    async function likePhoto(id, btn) {
+      // Allow one like per photo per device
+      if (likedPhotos[id]) {
+        showToast('You already liked this one!', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/photos/' + encodeURIComponent(id) + '/like', { method: 'POST' });
+        if (!res.ok) throw new Error('Failed');
+        const data = await res.json();
+
+        // Mark as liked locally
+        likedPhotos[id] = true;
+        localStorage.setItem('pdx5-liked', JSON.stringify(likedPhotos));
+
+        // Update UI
+        btn.classList.add('liked');
+        btn.innerHTML = '❤️ Like';
+        const countEl = document.getElementById('count-' + id.replace(/'/g, "\\'"));
+        if (countEl) countEl.textContent = data.likes + ' likes';
+
+        showToast('❤️ Liked!', 'success');
+      } catch (err) {
+        showToast('Could not like photo', 'error');
+      }
+    }
+
+    function escapeHtml(t) {
+      if (!t) return '';
+      const d = document.createElement('div'); d.textContent = t; return d.innerHTML;
+    }
+    function escapeAttr(t) { return (t || '').replace(/"/g, '&quot;'); }
+
+    function showToast(msg, type) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = 'toast ' + type + ' visible';
+      setTimeout(() => toast.classList.remove('visible'), 2500);
+    }
+
+    loadPhotos();
+  </script>
+</body>
+</html>

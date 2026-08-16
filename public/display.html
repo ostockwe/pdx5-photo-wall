@@ -173,7 +173,7 @@
 
   <div class="qr-corner" id="qrCorner">
     <img id="qrImg" alt="Scan to upload">
-    <p>Scan to share</p>
+    <p>Scan to vote ❤️</p>
   </div>
 
   <script>
@@ -253,7 +253,7 @@
           <img src="${photo.imageUrl}" alt="${escapeAttr(photo.caption)}" loading="lazy">
           <div class="card-info">
             ${photo.caption ? `<div class="caption">${escapeHtml(photo.caption)}</div>` : ''}
-            <div class="author">Shared by ${escapeHtml(photo.submittedBy)}</div>
+            <div class="author">Shared by ${escapeHtml(photo.submittedBy)}${photo.likes ? ` · ❤️ ${photo.likes}` : ''}</div>
           </div>
         </div>
       `).join('');
@@ -301,14 +301,24 @@
     }
     function escapeAttr(t) { return (t || '').replace(/"/g, '&quot;'); }
 
-    // Load QR code for corner display
+    // Load QR code for corner display - points to vote page
     async function loadQR() {
       try {
         const res = await fetch('/api/qrcode');
         const data = await res.json();
-        document.getElementById('qrImg').src = data.qrDataUrl;
+        // Point QR to vote page
+        const voteUrl = data.url + '/vote.html';
+        const QR_API = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(voteUrl)}`;
+        document.getElementById('qrImg').src = QR_API;
       } catch (err) {
-        document.getElementById('qrCorner').style.display = 'none';
+        // Fallback: use the API-generated QR
+        try {
+          const res = await fetch('/api/qrcode');
+          const data = await res.json();
+          document.getElementById('qrImg').src = data.qrDataUrl;
+        } catch (e) {
+          document.getElementById('qrCorner').style.display = 'none';
+        }
       }
     }
 

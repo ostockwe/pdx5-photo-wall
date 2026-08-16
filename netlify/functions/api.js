@@ -30,7 +30,8 @@ async function getPhotos() {
         submittedBy: ctx.submittedBy || 'Anonymous',
         status: ctx.status || 'pending',
         submittedAt: ctx.submittedAt || '',
-        deletedAt: ctx.deletedAt || ''
+        deletedAt: ctx.deletedAt || '',
+        likes: parseInt(ctx.likes || '0', 10)
       };
     });
   } catch (err) {
@@ -293,6 +294,23 @@ exports.handler = async (event) => {
       }
 
       return { statusCode: 200, headers, body: JSON.stringify({ message: 'Deleted' }) };
+    }
+
+    // POST /photos/:id/like - Like a photo
+    const likeMatch = path.match(/^\/photos\/(.+)\/like$/);
+    if (likeMatch && method === 'POST') {
+      const publicId = decodeURIComponent(likeMatch[1]);
+      try {
+        const resource = await cloudinary.api.resource(publicId, { context: true });
+        const ctx = resource.context?.custom || {};
+        const currentLikes = parseInt(ctx.likes || '0', 10);
+        ctx.likes = String(currentLikes + 1);
+        await updatePhotoContext(publicId, ctx);
+        return { statusCode: 200, headers, body: JSON.stringify({ id: publicId, likes: currentLikes + 1 }) };
+      } catch (e) {
+        console.error('Like error:', e);
+        return { statusCode: 500, headers, body: JSON.stringify({ error: 'Failed to like photo' }) };
+      }
     }
 
     // GET /qrcode
