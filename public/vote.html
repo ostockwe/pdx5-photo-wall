@@ -156,30 +156,41 @@
     }
 
     async function likePhoto(id, btn) {
-      // Allow one like per photo per device
-      if (likedPhotos[id]) {
-        showToast('You already liked this one!', 'error');
-        return;
-      }
+      const isLiked = likedPhotos[id];
 
       try {
-        const res = await fetch('/api/photos/' + encodeURIComponent(id) + '/like', { method: 'POST' });
+        const res = await fetch('/api/photos/' + encodeURIComponent(id) + '/like', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ unlike: !!isLiked })
+        });
         if (!res.ok) throw new Error('Failed');
         const data = await res.json();
 
-        // Mark as liked locally
-        likedPhotos[id] = true;
+        // Toggle liked state
+        if (isLiked) {
+          delete likedPhotos[id];
+          btn.classList.remove('liked');
+          btn.innerHTML = '🤍 Like';
+          showToast('Like removed', 'success');
+        } else {
+          likedPhotos[id] = true;
+          btn.classList.add('liked');
+          btn.innerHTML = '❤️ Like';
+          showToast('❤️ Liked!', 'success');
+        }
         localStorage.setItem('pdx5-liked', JSON.stringify(likedPhotos));
 
-        // Update UI
-        btn.classList.add('liked');
-        btn.innerHTML = '❤️ Like';
-        const countEl = document.getElementById('count-' + id.replace(/'/g, "\\'"));
+        // Update count immediately
+        const safeId = id.replace(/'/g, "\\'");
+        const countEl = document.getElementById('count-' + safeId);
         if (countEl) countEl.textContent = data.likes + ' likes';
 
-        showToast('❤️ Liked!', 'success');
+        // Update local photo data
+        const photo = photos.find(p => p.id === id);
+        if (photo) photo.likes = data.likes;
       } catch (err) {
-        showToast('Could not like photo', 'error');
+        showToast('Could not update like', 'error');
       }
     }
 

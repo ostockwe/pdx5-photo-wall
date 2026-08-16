@@ -300,13 +300,17 @@ exports.handler = async (event) => {
     const likeMatch = path.match(/^\/photos\/(.+)\/like$/);
     if (likeMatch && method === 'POST') {
       const publicId = decodeURIComponent(likeMatch[1]);
+      const body = event.body ? JSON.parse(event.body) : {};
+      const unlike = body.unlike === true;
+
       try {
         const resource = await cloudinary.api.resource(publicId, { context: true });
         const ctx = resource.context?.custom || {};
         const currentLikes = parseInt(ctx.likes || '0', 10);
-        ctx.likes = String(currentLikes + 1);
+        const newLikes = unlike ? Math.max(0, currentLikes - 1) : currentLikes + 1;
+        ctx.likes = String(newLikes);
         await updatePhotoContext(publicId, ctx);
-        return { statusCode: 200, headers, body: JSON.stringify({ id: publicId, likes: currentLikes + 1 }) };
+        return { statusCode: 200, headers, body: JSON.stringify({ id: publicId, likes: newLikes }) };
       } catch (e) {
         console.error('Like error:', e);
         return { statusCode: 500, headers, body: JSON.stringify({ error: 'Failed to like photo' }) };
