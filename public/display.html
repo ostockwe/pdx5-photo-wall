@@ -40,6 +40,55 @@
       to { transform: translateY(110vh) rotate(360deg); }
     }
 
+    .ornaments {
+      position: fixed;
+      top: 60px;
+      left: 0;
+      right: 0;
+      height: 0;
+      z-index: 99;
+      pointer-events: none;
+    }
+    .ornament {
+      position: absolute;
+      top: 0;
+      transform-origin: top center;
+      animation: swing ease-in-out infinite alternate;
+      text-align: center;
+    }
+    .ornament::before {
+      content: '';
+      display: block;
+      width: 2px;
+      height: var(--string, 30px);
+      margin: 0 auto;
+      background: rgba(255,255,255,0.7);
+    }
+    .ornament span {
+      display: block;
+      font-size: var(--size, 36px);
+      line-height: 1;
+      filter: drop-shadow(0 3px 4px rgba(0,0,0,0.35));
+    }
+    @keyframes swing {
+      from { transform: rotate(-8deg); }
+      to { transform: rotate(8deg); }
+    }
+
+    .snowman {
+      position: fixed;
+      bottom: 10px;
+      z-index: 120;
+      pointer-events: none;
+      line-height: 1;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.35));
+      animation: bob 3s ease-in-out infinite alternate;
+    }
+    @keyframes bob {
+      from { transform: translateY(0); }
+      to { transform: translateY(-8px); }
+    }
+
     .display-header {
       position: fixed;
       top: 0;
@@ -171,6 +220,10 @@
 </head>
 <body>
   <div class="snow" id="snow"></div>
+  <div class="ornaments" id="ornaments"></div>
+  <div class="snowman" style="left: 20px; font-size: 110px;">⛄</div>
+  <div class="snowman" style="left: 140px; font-size: 70px; animation-delay: -1.5s;">☃️</div>
+  <div class="snowman" style="right: 20px; bottom: 260px; font-size: 80px; animation-delay: -0.8s;">⛄</div>
   <div class="display-header">🎄 PDX5 — Share Your Holiday Moment 🎁</div>
   <a class="back-btn" href="/">← Back</a>
 
@@ -357,6 +410,26 @@
         f.style.animationDuration = (8 + Math.random() * 12) + 's';
         f.style.animationDelay = (-Math.random() * 20) + 's';
         snow.appendChild(f);
+      }
+    })();
+
+    // Hanging ornaments
+    (function () {
+      const wrap = document.getElementById('ornaments');
+      const icons = ['🔴', '🟡', '🔵', '🎄', '⭐', '🔔', '🎁', '🟢'];
+      const count = 14;
+      for (let i = 0; i < count; i++) {
+        const o = document.createElement('div');
+        o.className = 'ornament';
+        o.style.left = ((i + 0.5) / count * 100) + '%';
+        o.style.setProperty('--string', (15 + Math.random() * 45) + 'px');
+        o.style.setProperty('--size', (28 + Math.random() * 16) + 'px');
+        o.style.animationDuration = (2 + Math.random() * 2) + 's';
+        o.style.animationDelay = (-Math.random() * 3) + 's';
+        const s = document.createElement('span');
+        s.textContent = icons[i % icons.length];
+        o.appendChild(s);
+        wrap.appendChild(o);
       }
     })();
 
